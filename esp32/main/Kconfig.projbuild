@@ -611,7 +611,8 @@ menu "ESP32 Device SDK"
             their displays show the status colour in bars
             along the top and bottom edges, with an animation in between. The
             Home Assistant Voice PE shows the status colour on its LED ring.
-            Seeed reSpeaker Lite shows it on a single RGB LED.
+            Seeed reSpeaker Lite shows it on a single RGB LED. The
+            FutureProofHomes Satellite1 shows it on its 24-LED ring.
             The reTerminal E1001, E1002 and E1003 show a still status screen on
             their e-paper instead (black and white on the E1001 and E1003,
             six colours on the E1002).
@@ -680,6 +681,10 @@ menu "ESP32 Device SDK"
 
         config HOMEHUB_LED_BACKEND_RESPEAKER_XVF3800
             bool "Seeed reSpeaker XVF3800 12-LED ring over I2C (experimental)"
+            depends on IDF_TARGET_ESP32S3
+
+        config HOMEHUB_LED_BACKEND_SATELLITE1
+            bool "FutureProofHomes Satellite1 24-LED ring over RMT (experimental)"
             depends on IDF_TARGET_ESP32S3
 
         config HOMEHUB_LED_BACKEND_MUSE
@@ -768,6 +773,7 @@ menu "ESP32 Device SDK"
         default HOMEHUB_VOICE_BOARD_VOICE_PE if HOMEHUB_LED_BACKEND_VOICE_RING
         default HOMEHUB_VOICE_BOARD_RESPEAKER_LITE if HOMEHUB_LED_BACKEND_RESPEAKER_LITE
         default HOMEHUB_VOICE_BOARD_RESPEAKER_XVF3800 if HOMEHUB_LED_BACKEND_RESPEAKER_XVF3800
+        default HOMEHUB_VOICE_BOARD_SATELLITE1 if HOMEHUB_LED_BACKEND_SATELLITE1
         default HOMEHUB_VOICE_BOARD_UNSPECIFIED
         help
             Select the exact voice hardware. The Voice PE, reSpeaker Lite
@@ -791,6 +797,10 @@ menu "ESP32 Device SDK"
             bool "Seeed reSpeaker XVF3800 with XIAO ESP32-S3 (experimental)"
             depends on IDF_TARGET_ESP32S3
 
+        config HOMEHUB_VOICE_BOARD_SATELLITE1
+            bool "FutureProofHomes Satellite1 (experimental)"
+            depends on IDF_TARGET_ESP32S3
+
         config HOMEHUB_VOICE_BOARD_WAVESHARE_154G
             bool "Waveshare ESP32-S3-ePaper-1.54G"
             depends on IDF_TARGET_ESP32S3
@@ -801,6 +811,7 @@ menu "ESP32 Device SDK"
         bool "Hands-free wake word (Jarvis) via ESP-SR WakeNet"
         depends on HOMEHUB_VOICE
         default y if HOMEHUB_LED_BACKEND_RESPEAKER_XVF3800
+        default y if HOMEHUB_LED_BACKEND_SATELLITE1
         help
             Listen for "Jarvis" on the microphone and start a voice turn
             without the button, using ESP-SR WakeNet and the prebuilt
@@ -812,6 +823,18 @@ menu "ESP32 Device SDK"
             devices/seeed-respeaker-xvf3800.md). The XMOS already does
             AEC/NS/beamforming/AGC, so no ESP-SR AFE is used: WakeNet runs
             directly on the 16 kHz mic stream.
+
+    config SATELLITE1_MIC_SLOT_RIGHT
+        bool "Satellite1: read the microphone from the right I2S slot"
+        depends on HOMEHUB_VOICE_BOARD_SATELLITE1
+        default n
+        help
+            The Satellite1's XMOS delivers 48 kHz stereo; the port takes
+            every third frame's left slot by default, matching ESPHome's
+            wake-word channel. Which slot carries the processed mic is
+            still hardware-unverified: if turns come back unintelligible,
+            flip this to the right slot before assuming the decimation is
+            at fault.
 
     config HOMEHUB_DEVICE_FINGERPRINT
         bool "Mark voice notes with a DTMF device fingerprint"
