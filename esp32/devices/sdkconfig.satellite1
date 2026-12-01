@@ -111,3 +111,7 @@ CONFIG_ESP_WIFI_RX_BA_WIN=20
 # pair. The 64 KB DMA reserve (HOMEHUB_DMA_RESERVE_KB) is untouched — only
 # the 12 KB s_stack_reserve hold goes away.
 CONFIG_MUSE_STACKS_IN_PSRAM=y
+
+# Speak replies with OpenAI TTS. Set CONFIG_MUSE_TTS_OPENAI_API_KEY in the
+# build sdkconfig (menuconfig: Muse), never here.
+CONFIG_MUSE_TTS_OPENAI=y

@@ -99,6 +99,9 @@ __attribute__((constructor)) static void reserve_dma_pool(void) {
 #endif
 
 void app_main(void) {
+    /* esp_http_client logs every request header at debug level, bearer
+     * tokens included; keep credentials off the serial log on debug builds. */
+    if (esp_log_level_get("HTTP_CLIENT") > ESP_LOG_INFO) esp_log_level_set("HTTP_CLIENT", ESP_LOG_INFO);
 #if CONFIG_HOMEHUB_LED_BACKEND_STICKY_SSD1677 || CONFIG_MUSE_BOARD_RETERMINAL_STICKY
     sticky_power_hold();
 #endif

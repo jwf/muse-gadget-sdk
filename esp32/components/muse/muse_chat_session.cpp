@@ -83,6 +83,9 @@ extern "C" {
 }
 #include "muse_chat_priv.h"
 #include "muse_options.h"
+#if CONFIG_MUSE_TTS_OPENAI
+#include "muse_tts.h"
+#endif
 #include "sdkconfig.h"
 #if CONFIG_MUSE_REALTIME_VOICE
 #include "muse_voice_call_priv.h"
@@ -1158,6 +1161,9 @@ static void turn_finish(void)
         s_option_sending = false;
     }
     turn_reset_streams();
+#if CONFIG_MUSE_TTS_OPENAI
+    muse_tts_cancel();
+#endif
     s_turn.phase = P_IDLE;
     s_turn.dict_id = s_turn.chat_id = 0;
     s_turn.tts_msg = -1;
@@ -2273,6 +2279,25 @@ static void start_tts(void)
          * and finishes the message once it's drained.
          */
         m.pcm_start = s_turn.pcm_out;
+#if CONFIG_MUSE_TTS_OPENAI
+        /* Speak it: the external TTS API's MP3 goes through decode() like
+         * the server's speech once did (tts_pump feeds s_turn.mp3). */
+        const char *say = s_turn.texts ? s_turn.texts + i * TEXT_MAX : nullptr;
+        if (say && say[0] && muse_tts_start(say)) {
+            m.pcm_frames = 0;
+            m.tts = TTS_ACTIVE;
+            s_turn.tts_msg = i;
+            s_turn.silent = false;
+            s_turn.mp3_len = 0;
+            s_turn.mp3_ended = false;
+            s_turn.kbps = 0;
+            s_turn.down_rate = 0;
+            mp3dec_init(&s_turn.dec);
+            ESP_LOGI(TAG, "speaking message %s (%u chars)", m.id, (unsigned)m.len);
+            show_reply_start(m);
+            return;
+        }
+#endif
         /* Paced to the text kept: a reply longer than CAPTION_TEXT shows what
          * was kept at reading pace, not stretched over the whole reply's time
          * (the Watcher keeps the rest for review). */
@@ -2332,6 +2357,41 @@ static void pace_silently(void)
     }
 }
 
+#if CONFIG_MUSE_TTS_OPENAI
+/* Moves the external TTS API's MP3 into s_turn.mp3, leaving the socket's
+ * poll room free. On a failure before any audio, falls back to silence
+ * paced at reading speed, so the captions still show and the turn ends. */
+static void tts_pump(void)
+{
+    if (s_turn.mp3_ended) {
+        return;
+    }
+    muse_tts_state_t st = muse_tts_state();   /* before draining: see muse_tts.h */
+    size_t got = 0, n;
+    while (s_turn.mp3_len + MP3_POLL_ROOM < MP3_BUF &&
+           (n = muse_tts_read(s_turn.mp3 + s_turn.mp3_len, MP3_BUF - MP3_POLL_ROOM - s_turn.mp3_len)) > 0) {
+        s_turn.mp3_len += n;
+        got += n;
+    }
+    if (got) {
+        mark(M_MP3);
+    }
+    msg_t &m = s_turn.msgs[s_turn.tts_msg];
+    bool nothing_yet = !s_turn.mp3_len && s_turn.pcm_out == m.pcm_start;
+    if (st == MUSE_TTS_FAILED && nothing_yet) {
+        ESP_LOGW(TAG, "speech failed; showing message %s without it", m.id);
+        size_t shown = s_turn.texts ? CAPTION_LEN(s_turn.texts + s_turn.tts_msg * TEXT_MAX) : m.len;
+        m.pcm_frames = (uint32_t)(shown * MIC_RATE / TEXT_CHARS_PER_S);
+        s_turn.silent = true;
+        return;
+    }
+    bool drained = s_turn.mp3_len + MP3_POLL_ROOM < MP3_BUF;   /* the loop stopped on an empty ring, not a full buffer */
+    if ((st == MUSE_TTS_DONE || st == MUSE_TTS_FAILED || st == MUSE_TTS_IDLE) && drained) {
+        s_turn.mp3_ended = true;   /* decode() drains the rest, then finishes */
+    }
+}
+#endif
+
 /* Decodes buffered MP3 while the reply buffer has room. */
 static void decode(void)
 {
@@ -2342,6 +2402,12 @@ static void decode(void)
         pace_silently();
         return;
     }
+#if CONFIG_MUSE_TTS_OPENAI
+    tts_pump();
+    if (s_turn.silent) {
+        return;   /* fell back; paced from the next loop */
+    }
+#endif
     /*
      * minimp3 only takes a frame once it can see the next one's header. Given
      * less, it resets and says to skip all of it, which drops speech and clicks.

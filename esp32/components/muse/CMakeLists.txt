@@ -104,6 +104,9 @@ if(CONFIG_MUSE_ENABLED)
     endif()
     if(CONFIG_MUSE_HATCH)
         list(APPEND srcs "muse_chat.c" "muse_account_api.c" "muse_chat_session.cpp" "muse_options_json.c")
+        if(CONFIG_MUSE_TTS_OPENAI)
+            list(APPEND srcs "muse_tts_openai.c")
+        endif()
         list(APPEND embed "test_reply.mp3")   # muse_hatch_mp3_selftest
         if(CONFIG_MUSE_RESEND_NOTES)
             list(APPEND srcs "muse_resend.c")   # when a note that didn't send goes again
@@ -332,6 +335,9 @@ elseif(CONFIG_HOMEHUB_VOICE)
     # The Voice PE board uses just the Muse voice session; the project's main/
     # voice_muse_chat.c stands in for the Muse settings, Wi-Fi and Link hooks.
     list(APPEND srcs "muse_chat.c" "muse_account_api.c" "muse_chat_session.cpp" "muse_chat_text.c" "muse_text.c")
+    if(CONFIG_MUSE_TTS_OPENAI)
+        list(APPEND srcs "muse_tts_openai.c")   # speaks replies; see muse_tts.h
+    endif()
     # The shared session handles option events even without a touchscreen.
     list(APPEND srcs "muse_options.c" "muse_options_json.c")
     list(APPEND embed "test_reply.mp3")

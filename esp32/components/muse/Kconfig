@@ -1004,4 +1004,36 @@ endif
             about half a second at 2 Mb/s, enough for a keyframe and the
             frames behind it.
 
+
+config MUSE_TTS_OPENAI
+    bool "Speak replies with OpenAI text-to-speech"
+    depends on MUSE_HATCH || HOMEHUB_VOICE
+    default n
+    help
+        Muse replies to gadgets in text. With this on, each reply's text is
+        sent to OpenAI's /v1/audio/speech and the MP3 it returns is played on
+        the speaker (otherwise replies are silent, paced captions). Needs an
+        API key below; without one, replies stay silent.
+
+if MUSE_TTS_OPENAI
+config MUSE_TTS_OPENAI_API_KEY
+    string "OpenAI API key"
+    default ""
+    help
+        Stored in this build's sdkconfig and in the firmware image. Keep it
+        out of committed defaults (devices/sdkconfig.*).
+
+config MUSE_TTS_OPENAI_MODEL
+    string "TTS model"
+    default "gpt-4o-mini-tts"
+
+config MUSE_TTS_OPENAI_VOICE
+    string "Voice"
+    default "alloy"
+
+config MUSE_TTS_OPENAI_INSTRUCTIONS
+    string "Speaking instructions (gpt-4o-mini-tts only; empty for none)"
+    default ""
+endif
+
 endmenu
