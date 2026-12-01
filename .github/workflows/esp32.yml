@@ -446,6 +446,9 @@ jobs:
           - board: olighker-esp32-aio-01-epd420-4c-muse
             target: esp32
             overlays: ";devices/sdkconfig.olighker-esp32-aio-01-epd420-4c-muse"
+          - board: satellite1
+            target: esp32s3
+            overlays: ";devices/sdkconfig.satellite1"
           BOARDS
           echo "matrix=$(cat /tmp/matrix.json)" >> "$GITHUB_OUTPUT"
           targets=$(jq -r '[.include[].boards[].target] | unique | join(",")' /tmp/matrix.json)
