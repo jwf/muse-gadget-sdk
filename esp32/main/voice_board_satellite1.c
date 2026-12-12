@@ -20,14 +20,14 @@
  * (pin map, SPI servicer protocol, TAS2780 driver, mic decimation) and
  * https://github.com/FutureProofHomes/Satellite1-Hardware (schematics).
  * Pin numbers below assume core rev5.1 / hat rev6.1 schematics -- the
- * latest in the hardware repo. Jordan's unit's PCB revision is unconfirmed
+ * latest in the hardware repo. The tested unit's PCB revision is unconfirmed
  * from the silkscreen: if it is an older rev, re-check the pins against
  * that rev's schematic before trusting this file.
  *
  * The ESP32-S3 talks to the XMOS XU316 over a custom SPI servicer protocol
  * (not I2C), audio runs at 48 kHz native while the Muse voice path is
  * 16 kHz, and the 25 W speaker runs through a TAS2780 amp (I2C 0x3F).
- * The XMOS firmware (v1.0.3) is left exactly as it is: this port never
+ * The XMOS firmware (v1.1.0-beta.2) is left exactly as it is: this port never
  * reflashes it. Flashing this firmware replaces ESPHome on the ESP32-S3;
  * keep a known-good ESPHome binary for the unit to flash back.
  *
@@ -214,9 +214,9 @@ static esp_err_t sat1_spi_xmit(spi_transaction_t *trans) {
  * max(0, 4 - len - 1) dummy bytes so a status-register report has room to
  * come back. Retries while the device answers CONTROL_COMMAND_IGNORED (7).
  * A response whose first three bytes are all zero means the XMOS is not
- * answering at all. A response with byte 0 == CNTRL_ID (1) and byte 1 !=
- * PAYLOAD_AVAILABLE (23) is a status-register report: its four bytes land
- * in the cached status register. Reads take a second phase (command with
+ * answering at all. A response of [CNTRL_ID (1), CMD_SUCCESS (0), ...] is
+ * a status-register report: its four bytes land in the cached status
+ * register. Reads take a second phase (command with
  * 0x80 set): under control protocol 0x11 the response is
  * [PAYLOAD_AVAILABLE, CMD_SUCCESS, payload...], so the payload comes back
  * at buf[2..len+1]. Caller holds s_lock
