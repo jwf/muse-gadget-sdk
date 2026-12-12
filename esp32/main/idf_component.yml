@@ -26,6 +26,13 @@ dependencies:
     version: "2.6.1"
     rules:
       - if: '$CONFIG{HOMEHUB_WAKE_WORD} == True'
+  # esp-sr 2.6.1 includes esp-dl's cmake/compile_register.cmake, which
+  # esp-dl 3.3.16 no longer ships; hold esp-dl at the last release that has
+  # it until esp-sr follows.
+  espressif/esp-dl:
+    version: "3.3.15"
+    rules:
+      - if: '$CONFIG{HOMEHUB_WAKE_WORD} == True'
   # The ESP32-2432S028 (CYD) status screen.
   espressif/esp_lcd_ili9341:
     version: "~2.1"
