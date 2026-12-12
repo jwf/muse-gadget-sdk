@@ -22,10 +22,12 @@ uses it through the commands it lists.
 ## What it can do
 
 - People talk to Muse from it: holding the action button records a voice
-  note, sent on release. Saying "Jarvis" starts a turn hands-free. Muse
-  answers out loud, over the built-in speaker.
-- The Vol+ and Vol- buttons set the speaker volume. If it lists
-  voice.configure, the volume it sets is kept across restarts.
+  note, sent on release. Saying "Jarvis" starts a turn hands-free. With
+  an OpenAI text-to-speech key built in, Muse's replies are spoken over
+  the built-in speaker; without one they are text only.
+- The Vol+ and Vol- buttons set the speaker volume; hold one to keep
+  stepping. If it lists voice.configure, the volume it sets is kept
+  across restarts.
 - The hardware mute button turns the microphones off. While muted, the
   action button only confirms pairing or resets setup.
 - If it lists device.discover, it's a bridge to the home network. The scan
