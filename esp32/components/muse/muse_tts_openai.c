@@ -1,6 +1,7 @@
 /*
  * Text-to-speech over OpenAI's /v1/audio/speech: POST the reply text, read
- * the MP3 back as it streams. See muse_tts.h.
+ * the MP3 back as it streams. muse_tts_openai_register() makes it the
+ * session's muse_tts.h provider when an API key is set.
  *
  * The fetch runs on its own task (stack in PSRAM; mbedTLS allocates from
  * PSRAM too), so a slow API never stalls the session's socket loop. A
@@ -46,7 +47,7 @@ static atomic_uint s_ring_gen;      /* whose bytes the ring holds */
 static atomic_uint s_state_gen;     /* whose outcome s_state is */
 static atomic_int s_state;
 
-bool muse_tts_available(void)
+static bool openai_available(void)
 {
     return CONFIG_MUSE_TTS_OPENAI_API_KEY[0] != '\0';
 }
@@ -219,9 +220,9 @@ static bool init_once(void)
     return true;
 }
 
-bool muse_tts_start(const char *text)
+static bool openai_start(const char *text)
 {
-    if (!muse_tts_available() || !text || !text[0] || !init_once()) return false;
+    if (!openai_available() || !text || !text[0] || !init_once()) return false;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     strlcpy(s_text, text, TTS_TEXT_MAX + 1);
     atomic_fetch_add(&s_gen, 1);
@@ -230,13 +231,13 @@ bool muse_tts_start(const char *text)
     return true;
 }
 
-size_t muse_tts_read(uint8_t *buf, size_t len)
+static size_t openai_read(uint8_t *buf, size_t len)
 {
     if (!s_ring || atomic_load(&s_ring_gen) != atomic_load(&s_gen)) return 0;
     return xStreamBufferReceive(s_ring, buf, len, 0);
 }
 
-muse_tts_state_t muse_tts_state(void)
+static muse_tts_state_t openai_state(void)
 {
     if (!s_task) return MUSE_TTS_IDLE;
     unsigned gen = atomic_load(&s_gen);
@@ -244,11 +245,23 @@ muse_tts_state_t muse_tts_state(void)
     return s_text && s_text[0] ? MUSE_TTS_RUNNING : MUSE_TTS_IDLE;
 }
 
-void muse_tts_cancel(void)
+static void openai_cancel(void)
 {
     if (!s_task) return;
     xSemaphoreTake(s_lock, portMAX_DELAY);
     s_text[0] = '\0';
     atomic_fetch_add(&s_gen, 1);
     xSemaphoreGive(s_lock);
+}
+
+/* Registers this client as the session's muse_tts.h provider, if a key is set. */
+void muse_tts_openai_register(void)
+{
+    static const muse_tts_provider_t provider = {
+        .start = openai_start, .read = openai_read, .state = openai_state, .cancel = openai_cancel,
+    };
+    if (openai_available()) {
+        muse_tts_set_provider(&provider);
+        ESP_LOGI(TAG, "speaking replies with OpenAI TTS");
+    }
 }
